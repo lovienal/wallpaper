@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Good Night 🌙</title>
+
+  <!-- ============================================================
+       FONT: Using "Nunito" for a cute, rounded feel
+  ============================================================ -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==============================================================
+       CSS CUSTOM PROPERTIES — easy to tweak!
+    ============================================================== */
+    :root {
+      --bg-day:   #C8E6C8;   /* Pastel green — daytime */
+      --bg-night: #1A1A2E;   /* Deep navy   — night   */
+
+      --cord-color:    #8B7355;
+      --cord-bg:       #A08060;
+      --bubble-width:  260px;
+      --bubble-height: 160px;
+
+      --transition-speed: 1.2s;
+    }
+
+    /* ==============================================================
+       RESET & BASE
+    ============================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;                   /* no scrollbars during anims */
+      font-family: 'Nunito', sans-serif;
+    }
+
+    /* ==============================================================
+       SCENE WRAPPER — handles the day→night background transition
+    ============================================================== */
+    #scene {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-day);
+      transition: background-color var(--transition-speed) ease-in-out;
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* Night mode class toggled by JS */
+    #scene.night {
+      background-color: var(--bg-night);
+    }
+
+    /* ==============================================================
+       STAR OVERLAY — tiny stars that fade in at night
+    ============================================================== */
+    #stars {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--transition-speed) ease-in-out;
+    }
+    #scene.night #stars { opacity: 1; }
+
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff;
+      animation: twinkle 2s infinite alternate ease-in-out;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.2; transform: scale(0.8); }
+      to   { opacity: 1;   transform: scale(1.2); }
+    }
+
+    /* ==============================================================
+       MAIN CONTENT STACK
+    ============================================================== */
+    #content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      position: relative;
+      z-index: 10;
+
+      /* Fade out the whole content area when lights go off */
+      transition: opacity var(--transition-speed) ease-in-out;
+    }
+    #scene.night #content { opacity: 0; }
+
+    /* ==============================================================
+       SPEECH BUBBLE
+       Replace the src below with your own bubble image.
+       The container uses container queries to fit the text inside.
+    ============================================================== */
+    #bubble-container {
+      position: relative;
+      width: var(--bubble-width);
+      height: var(--bubble-height);
+      /* Container context for the text scaling */
+      container-type: size;
+      container-name: bubble;
+
+      animation: fadeInDown 0.8s ease-out both;
+      margin-bottom: -8px; /* slight overlap with capybara */
+    }
+
+    /* The bubble background image */
+    #bubble-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      /* Fallback drawn bubble via CSS if no image is set */
+      display: block;
+    }
+
+    /* CSS-drawn fallback bubble (used when img src is placeholder) */
+    #bubble-fallback {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      border-radius: 20px;
+      border: 3px solid #555;
+      box-shadow: 3px 3px 0 #555;
+      /* Tail pointing down */
+    }
+    #bubble-fallback::after {
+      content: '';
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 10px solid transparent;
+      border-top-color: #555;
+    }
+    #bubble-fallback::before {
+      content: '';
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 9px solid transparent;
+      border-top-color: #fff;
+      z-index: 1;
+    }
+
+    /* ==============================================================
+       SPEECH BUBBLE TEXT
+       ✏️  EDIT THE TEXT IN THE <p> TAG BELOW (around line 280).
+       The font-size is calculated by JS to always fit the bubble.
+    ============================================================== */
+    #bubble-text-wrapper {
+      position: absolute;
+      /* Adjust these insets to match your custom bubble image */
+      top: 14%;
+      left: 10%;
+      right: 10%;
+      bottom: 20%;           /* leave room for tail */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #bubble-text {
+      text-align: center;
+      line-height: 1.35;
+      color: #3a3a5c;
+      font-weight: 700;
+      /* font-size set dynamically by JS */
+      word-break: break-word;
+      hyphens: auto;
+      transition: opacity 0.3s;
+
+      /* Typing-cursor effect at start */
+      animation: fadeInText 1.2s ease-out 0.4s both;
+    }
+
+    @keyframes fadeInText {
+      from { opacity: 0; letter-spacing: 4px; }
+      to   { opacity: 1; letter-spacing: normal; }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==============================================================
+       CAPYBARA IMAGE
+       Replace the src inside the <img> tag with your own image.
+    ============================================================== */
+    #capybara-wrap {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #capybara {
+      width: clamp(180px, 30vmin, 280px);
+      height: auto;
+      display: block;
+      /* Idle breathing animation */
+      animation: breathe 3.5s ease-in-out infinite;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.15));
+      image-rendering: auto;
+    }
+
+    @keyframes breathe {
+      0%,  100% { transform: scaleY(1)    translateY(0);    }
+      50%        { transform: scaleY(1.03) translateY(-4px); }
+    }
+
+    /* ==============================================================
+       ZZZ SLEEP ANIMATION — fades in when lights go off
+    ============================================================== */
+    #zzz-container {
+      position: absolute;
+      top: -20px;
+      right: -10px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity calc(var(--transition-speed) * 0.6) ease-in-out calc(var(--transition-speed) * 0.4);
+    }
+    #scene.night #zzz-container { opacity: 1; }
+
+    .zzz-letter {
+      position: absolute;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      color: #a0c4ff;
+      opacity: 0;
+      animation: floatZzz 3s ease-in-out infinite;
+    }
+    .zzz-letter:nth-child(1) { font-size: 18px; bottom: 0;  left: 0;  animation-delay: 0s; }
+    .zzz-letter:nth-child(2) { font-size: 24px; bottom: 22px; left: 12px; animation-delay: 0.8s; }
+    .zzz-letter:nth-child(3) { font-size: 30px; bottom: 50px; left: 26px; animation-delay: 1.6s; }
+
+    @keyframes floatZzz {
+      0%   { opacity: 0; transform: translate(0, 0) rotate(-15deg); }
+      30%  { opacity: 1; }
+      100% { opacity: 0; transform: translate(20px, -45px) rotate(10deg); }
+    }
+
+    /* ==============================================================
+       LIGHT SWITCH CORD
+    ============================================================== */
+    #cord-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      margin-bottom: 4px;
+      position: relative;
+      /* Idle sway */
+      animation: sway 5s ease-in-out infinite;
+      transform-origin: top center;
+    }
+
+    @keyframes sway {
+      0%,  100% { transform: rotate(0deg); }
+      25%        { transform: rotate(2deg); }
+      75%        { transform: rotate(-2deg); }
+    }
+
+    /* The cord string */
+    #cord-string {
+      width: 3px;
+      height: 55px;
+      background: linear-gradient(to bottom, #9e7a50, #c9a87a);
+      border-radius: 2px;
+      position: relative;
+    }
+
+    /* Knot / bead at the end */
+    #cord-bead {
+      width: 18px;
+      height: 22px;
+      background: radial-gradient(circle at 40% 35%, #e8c898, #9e7a50);
+      border-radius: 50% 50% 45% 45%;
+      border: 1.5px solid #7a5a30;
+      box-shadow: 1px 2px 4px rgba(0,0,0,0.25), inset -2px -2px 4px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    /* Ring at top of bead */
+    #cord-bead::before {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      border: 2px solid #9e7a50;
+      background: transparent;
+    }
+
+    /* Pull-down animation played once on click */
+    #cord-wrap.pulled {
+      animation: pull 0.45s ease-out forwards;
+    }
+    @keyframes pull {
+      0%   { transform: translateY(0)  rotate(0deg); }
+      35%  { transform: translateY(22px) rotate(1deg); }
+      65%  { transform: translateY(8px)  rotate(-1deg); }
+      85%  { transform: translateY(14px) rotate(0.5deg); }
+      100% { transform: translateY(0)  rotate(0deg); }
+    }
+
+    /* Hover hint */
+    #cord-wrap:hover #cord-bead {
+      filter: brightness(1.15);
+    }
+    #cord-wrap .cord-hint {
+      font-size: 10px;
+      color: #7a6a55;
+      margin-top: 4px;
+      opacity: 0.7;
+      transition: opacity 0.3s;
+      user-select: none;
+    }
+    #cord-wrap:hover .cord-hint { opacity: 1; }
+    #scene.night .cord-hint { color: #aaa; }
+
+    /* ==============================================================
+       MOON — appears at night
+    ============================================================== */
+    #moon {
+      position: absolute;
+      top: 8%;
+      right: 12%;
+      width: clamp(50px, 8vmin, 90px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fffde7, #ffe082);
+      box-shadow: 0 0 30px 10px rgba(255, 224, 130, 0.4);
+      opacity: 0;
+      transform: translateY(-20px);
+      transition: opacity var(--transition-speed) ease-in-out,
+                  transform var(--transition-speed) ease-in-out;
+      pointer-events: none;
+    }
+    /* Crater details */
+    #moon::before {
+      content: '';
+      position: absolute;
+      top: 20%;  left: 55%;
+      width: 20%; height: 20%;
+      background: rgba(0,0,0,0.07);
+      border-radius: 50%;
+    }
+    #moon::after {
+      content: '';
+      position: absolute;
+      top: 55%;  left: 25%;
+      width: 14%; height: 14%;
+      background: rgba(0,0,0,0.06);
+      border-radius: 50%;
+    }
+    #scene.night #moon {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==============================================================
+       WAKE BUTTON — appears after lights off so user can reset
+    ============================================================== */
+    #wake-btn {
+      position: absolute;
+      bottom: 8%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.12);
+      border: 1.5px solid rgba(255,255,255,0.3);
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 26px;
+      border-radius: 50px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease calc(var(--transition-speed) * 0.8),
+                  background 0.2s;
+      z-index: 20;
+      letter-spacing: 0.5px;
+    }
+    #scene.night #wake-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #wake-btn:hover {
+      background: rgba(255,255,255,0.22);
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- ================================================================
+     SCENE
+================================================================ -->
+<div id="scene">
+
+  <!-- Stars (generated by JS) -->
+  <div id="stars"></div>
+
+  <!-- Moon -->
+  <div id="moon"></div>
+
+  <!-- ── MAIN CONTENT ────────────────────────────────────────── -->
+  <div id="content">
+
+    <!-- ── SPEECH BUBBLE ──────────────────────────────────────
+         To use your own bubble image:
+           1. Replace "YOUR_BUBBLE_IMAGE_URL_HERE" with your image path.
+           2. Adjust the #bubble-text-wrapper insets (top/left/right/bottom)
+              so the text sits inside your bubble's inner area.
+    ──────────────────────────────────────────────────────── -->
+    <div id="bubble-container">
+
+      <!--
+        Option A: Use a custom bubble image (recommended)
+        Set src to your bubble image; the CSS fallback below will hide
+        when the image loads successfully.
+      -->
+      <img
+        id="bubble-img"
+        src="cherry-frame-watercolor-clipart-png.webp"
+        alt="speech bubble"
+        onerror="this.style.display='none'; document.getElementById('bubble-fallback').style.display='block';"
+        style="display:none;"
+      />
+
+      <!-- Option B: CSS-drawn fallback bubble (shows when no image is set) -->
+      <div id="bubble-fallback"></div>
+
+      <!-- ✏️  EDIT YOUR TEXT HERE ↓↓↓ -->
+      <div id="bubble-text-wrapper">
+        <p id="bubble-text">Good night~🌙✨ Sweet dreams~</p>
+      </div>
+      <!-- ✏️  END EDITABLE TEXT ↑↑↑ -->
+
+    </div><!-- /bubble-container -->
+
+    <!-- ── CAPYBARA + CORD (cord sits above capy) ─────────────── -->
+
+    <!-- Light switch cord (click to toggle lights) -->
+    <div id="cord-wrap" role="button" aria-label="Pull the light switch cord" tabindex="0">
+      <div id="cord-string"></div>
+      <div id="cord-bead"></div>
+      <span class="cord-hint">pull me!</span>
+    </div>
+
+    <!-- ── CAPYBARA IMAGE ──────────────────────────────────────
+         Replace "YOUR_CAPYBARA_IMAGE_URL_HERE" with your image.
+         Recommended size: ~300×250 px or any aspect ratio.
+    ──────────────────────────────────────────────────────── -->
+    <div id="capybara-wrap">
+      <img
+        id="capybara"
+        src="Anh-Capybara-chibi-nam-tren-banh-dang-yeu-removebg-preview.png"
+        alt="Chibi Capybara sleeping"
+        onerror="this.src='https://api.dicebear.com/8.x/bottts-neutral/svg?seed=capybara&backgroundColor=b6e3f4';"
+      />
+
+      <!-- Zzz container (positioned relative to capybara-wrap) -->
+      <div id="zzz-container">
+        <span class="zzz-letter">z</span>
+        <span class="zzz-letter">Z</span>
+        <span class="zzz-letter">Z</span>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Wake-up button -->
+  <button id="wake-btn">☀️ Wake up!</button>
+
+</div><!-- /scene -->
+
+
+<script>
+  /* ================================================================
+     CONFIGURATION — change these to customise behaviour easily
+  ================================================================ */
+  const CONFIG = {
+    starCount:       60,      // number of background stars
+    textPaddingPx:   14,      // padding inside bubble for text fitting
+    minFontSize:     10,      // px — never go smaller than this
+    maxFontSize:     26,      // px — never go larger than this
+  };
+
+  /* ================================================================
+     ELEMENT REFERENCES
+  ================================================================ */
+  const scene       = document.getElementById('scene');
+  const cordWrap    = document.getElementById('cord-wrap');
+  const bubbleImg   = document.getElementById('bubble-img');
+  const bubbleFallback = document.getElementById('bubble-fallback');
+  const bubbleText  = document.getElementById('bubble-text');
+  const textWrapper = document.getElementById('bubble-text-wrapper');
+  const wakeBtn     = document.getElementById('wake-btn');
+  const starsDiv    = document.getElementById('stars');
+
+  let isNight = false;  // tracks current state
+
+  /* ================================================================
+     STEP 1 — GENERATE STARS
+  ================================================================ */
+  function generateStars() {
+    for (let i = 0; i < CONFIG.starCount; i++) {
+      const star = document.createElement('div');
+      star.classList.add('star');
+
+      const size   = Math.random() * 3 + 1;          // 1–4 px
+      const top    = Math.random() * 100;
+      const left   = Math.random() * 100;
+      const delay  = Math.random() * 3;
+      const dur    = 1.5 + Math.random() * 2;
+
+      star.style.cssText = `
+        width:  ${size}px;
+        height: ${size}px;
+        top:    ${top}%;
+        left:   ${left}%;
+        animation-delay:    ${delay}s;
+        animation-duration: ${dur}s;
+      `;
+      starsDiv.appendChild(star);
+    }
+  }
+
+  /* ================================================================
+     STEP 2 — FIT TEXT INSIDE BUBBLE
+     Binary-search approach: fast & reliable across all text lengths.
+  ================================================================ */
+  function fitTextToBubble() {
+    const wrapW = textWrapper.clientWidth  - CONFIG.textPaddingPx * 2;
+    const wrapH = textWrapper.clientHeight - CONFIG.textPaddingPx * 2;
+
+    if (wrapW <= 0 || wrapH <= 0) return;
+
+    let lo = CONFIG.minFontSize;
+    let hi = CONFIG.maxFontSize;
+
+    // Binary search for the largest font that fits
+    while (lo < hi - 0.5) {
+      const mid = (lo + hi) / 2;
+      bubbleText.style.fontSize = mid + 'px';
+
+      if (bubbleText.scrollWidth  <= wrapW &&
+          bubbleText.scrollHeight <= wrapH) {
+        lo = mid;       // fits — try bigger
+      } else {
+        hi = mid;       // too big — try smaller
+      }
+    }
+    bubbleText.style.fontSize = lo + 'px';
+  }
+
+  /* ================================================================
+     STEP 3 — CORD CLICK / KEYBOARD HANDLER
+  ================================================================ */
+  function toggleLights() {
+    if (cordWrap.classList.contains('pulled')) return; // debounce during pull anim
+
+    /* Play pull animation */
+    cordWrap.classList.add('pulled');
+    cordWrap.addEventListener('animationend', () => {
+      cordWrap.classList.remove('pulled');
+    }, { once: true });
+
+    /* Toggle day / night */
+    isNight = !isNight;
+    scene.classList.toggle('night', isNight);
+  }
+
+  /* Keyboard accessibility: Enter or Space triggers pull */
+  cordWrap.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleLights();
+    }
+  });
+  cordWrap.addEventListener('click', toggleLights);
+
+  /* ================================================================
+     STEP 4 — WAKE BUTTON (reset to day)
+  ================================================================ */
+  wakeBtn.addEventListener('click', () => {
+    isNight = false;
+    scene.classList.remove('night');
+  });
+
+  /* ================================================================
+     STEP 5 — BUBBLE IMAGE LOAD HANDLER
+     Show/hide fallback depending on whether the image loaded.
+  ================================================================ */
+  function initBubble() {
+    const src = bubbleImg.getAttribute('src');
+    const isPlaceholder = !src || src === 'YOUR_BUBBLE_IMAGE_URL_HERE';
+
+    if (isPlaceholder) {
+      bubbleImg.style.display     = 'none';
+      bubbleFallback.style.display = 'block';
+    } else {
+      bubbleImg.style.display     = 'block';
+      bubbleFallback.style.display = 'none';
+    }
+  }
+
+  bubbleImg.addEventListener('load',  () => {
+    bubbleImg.style.display      = 'block';
+    bubbleFallback.style.display = 'none';
+    fitTextToBubble(); // refit after image dimensions are known
+  });
+
+  /* ================================================================
+     STEP 6 — RESPONSIVE: refit text on resize
+  ================================================================ */
+  const resizeObserver = new ResizeObserver(() => fitTextToBubble());
+  resizeObserver.observe(textWrapper);
+
+  /* ================================================================
+     INIT
+  ================================================================ */
+  generateStars();
+  initBubble();
+
+  // Small delay so layout is fully painted before we measure
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => fitTextToBubble());
+  });
+
+</script>
+</body>
+</html>
